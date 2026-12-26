@@ -2,7 +2,9 @@
 :root{color-scheme:dark;--noche:#070b22;--azul:#15236b;--grana:#9c1238;--oro:#ffcb3d;--cel:#5fdcff;--luz:#fff;--suave:#c9d2f2;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:var(--luz);font:500 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
-#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;transition:transform .7s cubic-bezier(.3,.1,.3,1)}
+/* al final la imagen queda fija y la acerca el navegador, sin volver a dibujar el estadio */
+body.pasea[data-vista=fin]:not(.volando) #lienzo{transform:scale(1.05) translateY(.6%);transition:transform 40s cubic-bezier(.2,.5,.4,1)}
 [hidden]{display:none!important}.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #velo{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#070b22b8,#070b2200 24%,#070b2200 68%,#070b22c4);transition:opacity .7s}
 /* La portada es una foto: mientras se ve, el 3D no dibuja nada */
@@ -10,7 +12,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:var
 #foto.pasea img{animation:pasea 46s ease-in-out infinite alternate;will-change:transform}@keyframes pasea{from{transform:scale(1.015)}to{transform:scale(1.075) translate(-.9%,.5%)}}
 #corte{visibility:hidden;opacity:0}#corte.ve{visibility:visible;opacity:1;transition:none}#corte.sale{visibility:hidden;opacity:0;transform:scale(1.14);transition:opacity .55s,transform .7s cubic-bezier(.2,.6,.3,1),visibility 0s .7s}#corte.sale.atras{transform:scale(.94)}
 #b-empezar{position:relative;overflow:hidden}#b-empezar>i{position:absolute;inset:0;background:#fff7;transform:scaleX(0);transform-origin:0 0;transition:transform .3s}#elegido #b-empezar>span{position:relative;font:inherit;color:inherit}
-@media(prefers-reduced-motion:reduce){#foto.pasea img{animation:none}#corte.sale,#corte.sale.atras{transform:none}}
+@media(prefers-reduced-motion:reduce){body.pasea[data-vista=fin] #lienzo{transform:none!important}#foto.pasea img{animation:none}#corte.sale,#corte.sale.atras{transform:none}}
 body[data-vista=vista] #velo,body[data-vista=vip] #velo,body[data-vista=asiento] #velo{background:linear-gradient(#070b22d0,#070b2294 9%,#070b2200 20%,#070b2200 82%,#070b2290)}
 button,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--cel);outline-offset:3px}
@@ -59,7 +61,8 @@ canvas.espera{animation:late 1s infinite alternate}@keyframes late{to{opacity:.3
 #nube canvas{display:block;width:100%;border-radius:6px;margin-bottom:9px;background:#070b22}#nube>:not(canvas){margin-inline:6px}#nube b{display:block;font-size:19px;font-weight:700;font-stretch:108%;line-height:1.2}#nube span{display:block;font-size:14px;color:var(--suave)}#nube strong{display:block;font-size:22px;line-height:1.2;color:var(--oro);margin-top:3px}#nube em{display:block;font-style:normal;font-size:14px;color:var(--cel);margin-top:1px}
 #aviso{position:fixed;z-index:3;inset:auto 0 calc(9px + var(--b));margin:0;padding:0 16px;text-align:center;font-size:13px;line-height:1.3;color:#b5c0e8;pointer-events:none;text-wrap:balance}
 /* ticket */
-#ticket{position:fixed;z-index:5;left:50%;top:51%;width:min(760px,calc(100vw - 32px));display:grid;grid-template-columns:minmax(0,1fr) 236px;color:#fff;transform:translate(-50%,-50%);filter:drop-shadow(0 26px 60px #000a);--a:#16278a;--z:var(--grana);--r:#fff}
+#ticket{position:fixed;z-index:5;left:50%;top:51%;width:min(760px,calc(100vw - 32px));display:grid;grid-template-columns:minmax(0,1fr) 236px;color:#fff;transform:translate(-50%,-50%);--a:#16278a;--z:var(--grana);--r:#fff}
+#ticket::before{content:'';position:absolute;z-index:-1;inset:16px 14px 0;border-radius:18px;box-shadow:0 26px 60px 6px #000b}
 #ticket.entra{animation:tk .7s cubic-bezier(.16,.9,.24,1)}@keyframes tk{from{opacity:0;transform:translate(-50%,-38%) rotate(-2.4deg) scale(.94)}}
 .cuerpo,.talon{padding:22px 24px;border-radius:14px;background:var(--a)}
 .cuerpo{border-right:2px dashed #ffffff4d;-webkit-mask:radial-gradient(circle 11px at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 11px at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
@@ -71,6 +74,8 @@ dl{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0}dl div{display:grid}dt{fon
 .total{display:flex;justify-content:space-between;align-items:end;margin:20px 0 0;padding-top:12px;border-top:1px solid #ffffff33}.total b{font-size:32px;line-height:1;font-weight:760;color:var(--oro);font-stretch:108%}
 #ticket.vip{--a:#0c0c0e;--z:#17150f}#ticket.vip h2,#ticket.vip dd{color:#f4e3b8}#ticket.vip dt,#ticket.vip time{color:#b9ad8d}
 body[data-vista=fin] #ticket{top:47%}
+.fps{position:fixed;z-index:20;left:10px;top:74px;margin:0;padding:9px 12px;border-radius:8px;background:#000c;color:#fff;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-width:min(560px,calc(100vw - 20px));pointer-events:none}
+#sin-gpu{position:fixed;z-index:8;left:50%;top:calc(82px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:min(620px,calc(100vw - 28px));padding:12px 12px 12px 18px;border-radius:12px;background:#0b1240;box-shadow:inset 0 0 0 1px #edbb0080,0 14px 40px #0009;font-size:15px;line-height:1.35}#sin-gpu[hidden]{display:none}#sin-gpu p{margin:0;flex:1}#sin-gpu{pointer-events:none}#sin-gpu button{pointer-events:auto;flex:none}
 #sin3d{position:fixed;z-index:9;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:var(--noche)}#sin3d p{max-width:44ch}
 body.volando .pie,body.volando #ticket,body.volando #nube{opacity:0;pointer-events:none}body.volando .pie *{pointer-events:none}body.volando #velo{opacity:.3}.pie{transition:opacity .35s}
 body[data-vista=ticket] #velo{background:linear-gradient(#070b22e6,#070b2299 26%,#070b2280 70%,#070b22d9)}

@@ -29,6 +29,8 @@ Después entra a http://localhost:8000. No hay que instalar ni compilar nada.
 
 La página mide la tarjeta de video al abrir y elige sola la calidad. Para probar cada nivel, agrega `#calidad=0`, `#calidad=1` o `#calidad=2` al final de la dirección.
 
+Para ver a cuántos cuadros por segundo va y qué tarjeta de video usa el navegador, agrega `#fps`. Si ahí aparece "SwiftShader" o "Basic Render", el navegador no está usando la tarjeta: en Chrome se activa en Configuración, Sistema, aceleración gráfica.
+
 ## Antes de usarlo con un cliente
 
 - **Precios:** son de ejemplo.
