@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 import { G, punto, angulo, cuarto, conVom } from './geo.js';
 import { mat, Piezas } from './util.js';
-import { sectores } from './butacas.js';
+import { sectores } from './asientos.js';
 export function barandas() {
   const P = new Piezas(), up = [0, 0, 1], q = (t, d, z) => { const p = punto(t, d); return [p[0], p[1], z]; };
   for (const g of G) g.pas.forEach((t, i) => { const v = conVom(g, i), f = g.filas; // pasamanos al centro del pasillo

@@ -1,11 +1,10 @@
 // 81.782 butacas. Lejos: cintas por fila con color exacto por butaca. Cerca: butacas 3D reales, solo alrededor de la cámara.
 import * as T from './three.module.min.js';
-import { G, tramo, butacas, punto, angulo, cuarto, vuelta, filaGlobal, todas, largo } from './geo.js';
+import { G, tramo, butacas, punto, angulo, cuarto, vuelta, filaGlobal } from './geo.js';
 import { mat } from './util.js';
+import { D, NS, sectores } from './asientos.js';
 import { escudo, spotify } from './logos.js';
-export const D = todas(), NS = 136;
-const W = 512, HT = Math.ceil(D.n / W), TAU = Math.PI * 2;
-export const sectores = []; { let s = 0, b = 0; for (const g of G) { for (let i = 0; i < g.sectores; i++, s++) { const fin = i + 1 < g.sectores ? g.ini[i + 1] : g.fin; const a = g.pas[(i + g.sectores - 1) % g.sectores] - (i ? 0 : TAU), L = 4 * cuarto(g.dm), t = angulo(i / g.sectores * L, g.dm); sectores.push({ g, i, s, num: g.base + i, ini: g.ini[i], fin, t: (t + TAU) % TAU, t0: a, t1: g.pas[i] }); } } }
+const W = 512, HT = Math.ceil(D.n / W);
 
 // ---------- Mosaico de colores: se dibuja en metros sobre la grada y cada butaca toma su color ----------
 function lienzo(ancho, alto, f) { const c = document.createElement('canvas'), k = 8; c.width = ancho * k; c.height = alto * k; const x = c.getContext('2d', { willReadFrequently: true }); x.scale(k, k); x.fillStyle = x.strokeStyle = '#fff'; f(x, ancho, alto); const d = x.getImageData(0, 0, c.width, c.height).data; return (px, py) => { const i = Math.round(px * k), j = Math.round(py * k); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4 + 3] / 255; }; }
@@ -64,13 +63,6 @@ export function cintas() {
       if (t < 1. && le < 1.) { float bo = smoothstep(.02 + fw, .0, abs(max(abs(lx) - .30, (t - .52)) - .13)); ao *= 1. - .34 * bo * (1. - le) * step(t, .93); } 
       al *= mix(1., .86, le); vec3 em = vec3(0.), c = marca(al, k0 + ix, dt.a, sec, E, em) * E * ao; vec3 v = normalize(uCam - w); vec3 r = reflect(-v, normalize(n)); c += (t < 1.25 ? .055 : .02) * textureLod(uEnv, r, 5.).rgb * (.4 + pow(1. - max(dot(v, normalize(n)), 0.), 4.)); c += em * ao; gl_FragColor = vec4(aire(c, w), cob); }`, un, { alphaToCoverage: true, side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = -3; return m;
-}
-/** una losa lisa por sector, solo para saber qué sector hay en cada píxel del mapa */
-export function losas() {
-  const P = [], A = [], I = [], o = [0, 0]; for (const s of sectores) { const { g, i } = s, R = [...new Set([0, 4, 9, 14, 19, 24, 30].filter(r => r < g.filas.length).concat(g.filas.length - 1))]; let ant = -1;
-    R.forEach((r, q) => { const [a, b, d] = tramo(g, i, r), Q = 4 * cuarto(d), f = g.filas[r], y = q === R.length - 1 ? f.d + f.fondo : f.d, j = P.length / 3; for (let e = 0; e <= 6; e++) { punto(angulo((a + (b - a) * e / 6 + Q) % Q, d), y, o); P.push(o[0], o[1], f.z + .8); A.push(s.s); } if (ant >= 0) for (let e = 0; e < 6; e++) I.push(ant + e, ant + e + 1, j + e + 1, ant + e, j + e + 1, j + e); ant = j; }); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('a', new T.Float32BufferAttribute(A, 1)); g.setIndex(I);
-  const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: 'attribute float a; flat varying float s; void main(){ s = a; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'flat varying float s; void main(){ gl_FragColor = vec4(0., 0., 0., (s + 1.) / 255.); }', side: T.DoubleSide })); m.frustumCulled = false; m.visible = false; return m;
 }
 /** Cerca: niveles de detalle repartidos según la distancia a la cámara */
 export class Cerca {

@@ -106,6 +106,8 @@ export const MAPA = { w: 2048, h: 0 };
 const vv = (px, k, hornea) => hornea ? (px[0] + px[1] * k) / MAPA.h : (px[0] + .5 + (px[1] - 1) * k) / MAPA.h;
 const uu = (t, hornea) => { const e = espejo(t); return hornea ? e : (.5 + e * (MAPA.w - 1)) / MAPA.w; };
 
+/** la fachada no se ve desde ningún asiento: guarda su lugar en el mapa de luz, pero no se construye */
+const FUERA = new Set([M.lama, M.canto, M.terraza, M.hueco]);
 /** Un cuadrante completo de hormigón. `m` recibe pos, normal, material, luz (uv del mapa) y met (coordenadas en metros para el grano) */
 export function estructura(hornea = false) {
   const m = new Malla({ luz: 1, met: 1 }), o = [0, 0];
@@ -119,7 +121,7 @@ export function estructura(hornea = false) {
   };
   const segs = (t0, t1, d) => Math.max(1, Math.ceil((t1 - t0) / H * (d > 20 ? 44 : 36)));
   const cortes = [0, TG, TL, H];
-  for (const s of PERFIL) for (let k = 0; k < 3; k++) { const n = [10, 34, 16][k]; fran(s.m, s.a[0], s.a[1], s.b[0], s.b[1], cortes[k], cortes[k + 1], s.px, n); }
+  for (const s of PERFIL) if (hornea || !FUERA.has(s.m)) for (let k = 0; k < 3; k++) { const n = [10, 34, 16][k]; fran(s.m, s.a[0], s.a[1], s.b[0], s.b[1], cortes[k], cortes[k + 1], s.px, n); }
   for (const g of G) {
     const nq = g.sectores / 4;
     g.filas.forEach((f, r) => {

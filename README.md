@@ -23,9 +23,17 @@ Después entra a http://localhost:8000. No hay que instalar ni compilar nada.
 | Colores, tamaños y orden en cada pantalla | `css/estilo.css` |
 | Luces y sombras | `js/luz.js` |
 | Techo y focos | `js/techo.js` |
-| Fachada, gradas y terrazas | `js/estadio.js` |
 | Butacas y mosaicos | `js/butacas.js` |
-| Cámaras, vuelos y nivel de calidad | `js/motor.js` |
+| Cámaras y nivel de calidad | `js/motor.js` |
+| Mapa de sectores y miniaturas | `js/mapa.js` |
+| Animación de los focos entre vistas | `js/aro.js` |
+
+## Cómo funciona
+
+- **Portada, mapa y final:** son fotos del estadio en `img/`. Pasar de la portada al mapa es un video de 1,7 segundos. Nada de eso usa 3D en vivo.
+- **Sector y asiento:** el 3D prepara la vista escondido, por partes, mientras se encienden los focos. Aparece cuando ya es una imagen terminada.
+- **Mirar alrededor:** se mueve dentro de una foto de 360°, así que cuesta lo mismo que mostrar una imagen.
+- **Exterior del estadio:** el 3D que se usó para sacar las fotos y el video está en el historial, en la versión `18643b0`.
 
 La página mide la tarjeta de video al abrir y elige sola la calidad. Para probar cada nivel, agrega `#calidad=0`, `#calidad=1` o `#calidad=2` al final de la dirección.
 
@@ -39,7 +47,6 @@ Para ver a cuántos cuadros por segundo va y qué tarjeta de video usa el navega
 
 ## Créditos
 
-- Mapa de los alrededores: © colaboradores de OpenStreetMap y Overture Maps Foundation (ODbL).
 - Calendario: openfootball, dominio público.
 - Tipografía Archivo: licencia OFL, en `css/archivo-LICENSE.txt`.
 - three.js: licencia MIT.
