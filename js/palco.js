@@ -1,0 +1,15 @@
+// Palco VIP a mitad de cancha, detrás del vidrio. Horneado en Blender.
+import * as T from './three.module.min.js';
+import { mat } from './util.js';
+import { HY, VIP } from './geo.js';
+export const Y0 = HY + VIP.d, SIT = [[-2.13, 1.15, 0, .06], [-.71, 1.12, 0, .02], [.71, 1.12, 0, -.02], [2.13, 1.15, 0, -.06], [-2.2, 3.3, .45, .05], [2.2, 3.3, .45, -.05]];
+export function palco(M, tS, tC) {
+  const r = new T.Group(), vs = m => `attribute float m; varying vec3 w, n; varying vec2 q; flat varying float id; ${m ? 'attribute vec4 s;' : ''} void main(){ q = uv; id = m; vec3 p = position; n = normal; ${m ? 'float c = cos(s.w), e = sin(s.w); mat2 R = mat2(c, e, -e, c); p.xy = R * p.xy; n.xy = R * n.xy; p += s.xyz;' : ''} w = p + vec3(0., ${Y0.toFixed(3)}, ${VIP.z0.toFixed(3)}); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+  const fs = `uniform sampler2D tB; varying vec3 w, n; varying vec2 q; flat varying float id; void main(){ vec3 b = texture2D(tB, q).rgb; b = b * b * 4.; vec3 N = normalize(n), v = normalize(uCam - w); if (dot(N, v) < 0.) N = -N; float f = pow(1. - max(dot(N, v), 0.), 5.); int k = int(id + .5); vec3 r = reflect(-v, N), a = textureLod(uEnv, r, k == 1 ? 4.6 : k == 2 ? 1.6 : 4.).rgb, tib = vec3(1., .62, .34) * (.5 + .5 * smoothstep(-.2, .9, r.z)); vec3 c = b * (k > 3 ? 4.6 : 4.4);
+    if (k == 1) { c = mix(vec3(dot(c, vec3(.3, .5, .2))), c, .58) * vec3(.94, .90, .92); float por = az(floor(q * 1500.)) * .3 + ru(q * 420.) * .7; c *= .90 + .2 * por; c += (min(a, vec3(9.)) * step(r.y, .1) * .5 + tib * 1.3) * (.030 + .30 * f) * (.6 + .6 * por); } else if (k == 2) c += (min(a, vec3(20.)) * .5 + tib) * vec3(.9, .62, .28) * .35; else if (k == 3) c += (min(a, vec3(9.)) * .4 + tib * .4) * (.05 + .6 * f); else if (k == 0) c += tib * (.012 + .12 * f);
+    gl_FragColor = vec4(c, 1.); }`;
+  r.add(new T.Mesh(M.sala, mat(vs(0), fs, { tB: { value: tS } }, { side: T.DoubleSide })));
+  const g = new T.InstancedBufferGeometry(); for (const a in M.sillon.attributes) g.setAttribute(a, M.sillon.attributes[a]); g.setIndex(M.sillon.index); g.setAttribute('s', new T.InstancedBufferAttribute(new Float32Array(SIT.flat()), 4)); g.instanceCount = SIT.length; r.add(new T.Mesh(g, mat(vs(1), fs, { tB: { value: tC } }, { side: T.DoubleSide })));
+  const v = new T.PlaneGeometry(7.1, 3.2); v.rotateX(Math.PI / 2); v.translate(0, Y0, VIP.z0 + 1.7); const c = new T.Mesh(v, mat(`varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `varying vec3 w; void main(){ vec3 v = normalize(uCam - w); float f = pow(1. - abs(v.y), 5.), z = (w.z - ${VIP.z0.toFixed(2)}) / 3.4; vec3 luz = vec3(1., .66, .36) * (.02 * smoothstep(.2, 1., z) + .05 * exp(-pow((abs(w.x) - 2.9) * 2., 2.) - pow((z - .62) * 5., 2.))); gl_FragColor = vec4(luz * 2. + vec3(.5, .6, .7) * f * .4, .03 + f * .4); }`, {}, { transparent: true, depthWrite: false, side: T.DoubleSide })); c.renderOrder = 15; r.add(c);
+  r.children.forEach(m => m.frustumCulled = false); r.visible = false; return r;
+}
