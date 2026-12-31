@@ -29,4 +29,5 @@ export class Piezas {
   }
   geo() { return geo({ p: this.p, n: this.n, c: this.c, i: this.i, x: {}, nv: this.p.length / 3 }); }
 }
-export const tex = (url, srgb = false, op = {}) => new Promise((ok, no) => new T.TextureLoader().load(url, t => { t.colorSpace = T.NoColorSpace; t.flipY = false; t.generateMipmaps = !!op.mip; t.minFilter = op.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; t.anisotropy = op.an || 1; ok(t); }, undefined, no));
+/** la imagen se abre fuera del hilo de la página: subirla a la tarjeta no traba nada */
+export const tex = async (url, srgb = false, op = {}) => { const r = await fetch(url); if (!r.ok) throw Error(url); const t = new T.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = T.NoColorSpace; t.flipY = false; t.generateMipmaps = !!op.mip; t.minFilter = op.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; t.anisotropy = op.an || 1; t.needsUpdate = true; return t; };

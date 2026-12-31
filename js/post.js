@@ -34,7 +34,7 @@ export class Post {
     this.brillo = mat(LIM + 'uniform sampler2D t; uniform vec2 px; uniform float uU; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++){ vec3 s = lim(texture2D(t, v + vec2(i == 0 || i == 3 ? -1. : 1., i < 2 ? -1. : 1.) * px).rgb); float m = max(s.r, max(s.g, s.b)); c += s * smoothstep(uU, uU * 2.6, m) / (1. + m * .018); } gl_FragColor = vec4(c * .25, 1.); }', { t: null, px: v2(), uU: 3 });
     this.borra = mat('uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, v).rgb * .1964; c += (texture2D(t, v + d * 1.411).rgb + texture2D(t, v - d * 1.411).rgb) * .2969; c += (texture2D(t, v + d * 3.294).rgb + texture2D(t, v - d * 3.294).rgb) * .0945; c += (texture2D(t, v + d * 5.176).rgb + texture2D(t, v - d * 5.176).rgb) * .0104; gl_FragColor = vec4(c, 1.); }', { t: null, d: v2() });
     const g = { g0: null, g1: null, g2: null, g3: null, g4: null }, G = 'uniform sampler2D g0, g1, g2, g3, g4; vec3 halo(vec2 p){ return ' + PESOS.map((k, i) => `texture2D(g${i}, p).rgb * ${k.toFixed(2)}`).join(' + ') + '; }\n';
-    this.fin = mat(LIM + 'uniform sampler2D t; uniform float uExp, uHalo;' + G + PELI + 'void main(){ vec2 q = v - .5; float r2 = dot(q, q); vec2 k = q * r2 * .0014; vec3 c = lim(texture2D(t, v).rgb); c.r = lim(texture2D(t, v + k).rgb).r; c.b = lim(texture2D(t, v - k).rgb).b; gl_FragColor = vec4(peli((c + halo(v) * uHalo) * uExp * (1. - r2 * .42)), 1.); }', { t: null, uExp: 1, uHalo: 1, ...g });
+    this.fin = mat(LIM + 'uniform sampler2D t; uniform float uExp, uHalo, uVi;' + G + PELI + 'void main(){ vec2 q = v - .5; float r2 = dot(q, q); vec2 k = q * r2 * .0014; vec3 c = lim(texture2D(t, v).rgb); c.r = lim(texture2D(t, v + k).rgb).r; c.b = lim(texture2D(t, v - k).rgb).b; gl_FragColor = vec4(peli((c + halo(v) * uHalo) * uExp * (1. - r2 * uVi)), 1.); }', { t: null, uExp: 1, uHalo: 1, uVi: .42, ...g });
     // La vista del sector ya revelada es una foto. Marcar una butaca es copiarla y repasar solo el rectángulo donde está
     this.sen = mat(`uniform sampler2D t, tId; uniform float uPxm; uniform int uNc; uniform vec2 uSob, uCar[8]; uniform vec4 uCaja;
       vec2 but(ivec2 p){ vec4 s = floor(texelFetch(tId, clamp(p, ivec2(0), textureSize(tId, 0) - 1), 0) * 255. + .5); float k = s.r + s.g * 256. + s.b * 65536. - 1.; if (k < 0.) return vec2(0.); float e = 0.; for (int i = 0; i < uNc; i++) e = max(e, step(uCar[i].x, k) * step(k, uCar[i].y)); return vec2(step(uSob.x, k) * step(k, uSob.y), e); }
@@ -43,6 +43,13 @@ export class Post {
         for (int k = 0; k < 12; k++) { float a = float(k) * .5236; b = max(b, but(p + ivec2(round(vec2(cos(a), sin(a)) * r * 1.5)))); } b = max(vec2(0.), b - m);
         float l = dot(c, vec3(.3, .5, .2)); c = mix(c, min(vec3(1., .76, .20) * (.62 + .85 * l), 1.), max(m.x, m.y) * .94); gl_FragColor = vec4(mix(c, vec3(1., .97, .86), max(b.x, b.y * .45)), 1.); }`,
       { t: this.vis.texture, tId: this.id.texture, uPxm: 1, uNc: 0, uSob: new T.Vector2(-9, -9), uCar: Array.from({ length: 8 }, () => new T.Vector2(-9, -9)), uCaja: new T.Vector4(0, 0, 0, 0) });
+    // ---------- en vuelo ----------
+    // El vuelo se dibuja en un lienzo de tamaño fijo y usa solo una parte (uK): cambiar la resolución de un cuadro a otro no cuesta nada. Se revela en chico y se estira
+    this.mv = rt({ samples: 4, ...liv }); this.lis = rt({ type: T.UnsignedByteType, depthBuffer: false }); this.mz = cadena(4, 4);
+    this.brilloV = mat(LIM + 'uniform sampler2D t; uniform vec2 px; uniform float uU, uK; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++){ vec3 s = lim(texture2D(t, min(v * uK + vec2(i == 0 || i == 3 ? -1. : 1., i < 2 ? -1. : 1.) * px, uK - px * .5)).rgb); float m = max(s.r, max(s.g, s.b)); c += s * smoothstep(uU, uU * 2.6, m) / (1. + m * .018); } gl_FragColor = vec4(c * .25, 1.); }', { t: null, px: v2(), uU: 3, uK: 1 });
+    this.finV = mat(LIM + 'uniform sampler2D t; uniform float uExp, uVi, uK, uZoom; uniform vec2 uB;' + G + PELI + `vec3 im(vec2 p){ return lim(texture2D(t, clamp(p * uK, uB, uK - uB)).rgb); }
+      void main(){ vec2 q = v - .5; float r2 = dot(q, q); vec3 c = im(v); if (uZoom > .001) { vec2 p = q * uZoom * smoothstep(.22, .9, length(q)); float j = gr(gl_FragCoord.xy); for (int i = 1; i < 6; i++) c += im(v - p * (float(i) - j) / 5.); c /= 6.; } gl_FragColor = vec4(peli((c + halo(v)) * uExp * (1. - r2 * uVi)), 1.); }`, { t: null, uExp: 1, uVi: .42, uK: 1, uZoom: 0, uB: v2(), ...g });
+    this.estira = mat('uniform sampler2D t; uniform float uK; uniform vec2 uB; void main(){ gl_FragColor = vec4(texture2D(t, min(v * uK, uK - uB)).rgb, 1.); }', { t: this.lis.texture, uK: 1, uB: v2() });
     this.pasaId = mat('uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, v); }', { t: this.id.texture });
     // ---------- mirar alrededor ----------
     this.N = [4, 4]; this.cara = CARAS.map(() => rt({ depthBuffer: false })); const c = Object.fromEntries(this.cara.map((x, i) => ['c' + i, x.texture])); this.uT = 1; this.TB = 1.5; const n = movil ? 256 : 384; this.mb = cadena(n, n); this.res = CARAS.map(() => rt({ depthBuffer: false, ...liv }, n >> 1, n >> 1)); this.cubo = new T.WebGLCubeRenderTarget(movil ? 128 : 256, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...liv });
@@ -54,12 +61,18 @@ export class Post {
       void main(){ float a = v.x * 2. - 1., b = v.y * 2. - 1.; vec3 d = ${q}; ${EJES.map(([f, der, u], i) => { const e = z => `dot(d, vec3(${z.map(h => h.toFixed(1)).join(', ')}))`; return `pon(r${i}, ${e(f)}, vec2(${e(der)}, ${e(u)}));`; }).join(' ')} gl_FragColor = vec4(s / max(w, 1e-4), 1.); }`, r_));
     /** un solo repaso de pantalla: girar la mirada cuesta lo mismo que mostrar una foto */
     this.mirada = mat(LIM + TODO + 'uniform samplerCube tB; uniform mat3 R; uniform vec2 uTan; uniform float uExp;' + PELI + 'void main(){ vec2 q = v - .5; vec3 d = R * vec3(q * 2. * uTan, -1.); gl_FragColor = vec4(peli((lim(ve(d)) + textureLod(tB, d, 0.).rgb) * uExp * (1. - dot(q, q) * .42)), 1.); }', { ...c, uT: 1, tB: this.cubo.texture, R: new T.Matrix3(), uTan: v2(), uExp: 1 });
-    this.base = new T.Matrix4(); this.inv = new T.Matrix4(); this.cp = new T.PerspectiveCamera(90, 1, .12, 900);
+    this.base = new T.Matrix4(); this.inv = new T.Matrix4(); this.cp = new T.PerspectiveCamera(90, 1, .12, 32000);
   }
   pasa(m, rt, cara) { this.q.material = m; this.r.setRenderTarget(rt, cara); this.r.render(this.e, this.cam); }
   /** la toma en curso usa una esquina de este lienzo, tanto para el sector como para las caras del panorama */
   cabe(w, h) { const t = this.toma; if (t.width < w || t.height < h) t.setSize(Math.max(t.width, w), Math.max(t.height, h)); }
   medida(w, h) { this.w = w; this.h = h; for (const x of [this.acu, this.vis, this.id]) x.setSize(w, h); this.idc.setSize(w >> 1, h >> 1); this.m.forEach(([x, y], i) => { const k = 4 << i, W = Math.max(2, w / k | 0), H = Math.max(2, h / k | 0); x.setSize(W, H); y.setSize(W, H); }); this.cabe(w, h); }
+  ligera(w, h) { for (const x of [this.mv, this.lis]) x.setSize(w, h); this.mz.forEach(([x, y], i) => { const k = 4 << i, W = Math.max(2, w / k | 0), H = Math.max(2, h / k | 0); x.setSize(W, H); y.setSize(W, H); }); }
+  parte(k) { for (const m of [this.mv, this.lis]) { const w = Math.round(m.width * k), h = Math.round(m.height * k); m.viewport.set(0, 0, w, h); m.scissor.set(0, 0, w, h); m.scissorTest = k < 1; } }
+  /** revela el cuadro del vuelo. k: qué parte del lienzo se usó; vi: cuánto se oscurecen las esquinas */
+  vuelo(exp, k, vi, zoom) {
+    const m = this.mv, b = this.brilloV.uniforms, f = this.finV.uniforms, e = this.estira.uniforms; b.uU.value = 1.5 / exp; b.uK.value = k; b.t.value = m.texture; b.px.value.set(1 / m.width, 1 / m.height); this.pasa(this.brilloV, this.mz[0][0]); this.desenfoca(this.mz);
+    this.mz.forEach((x, i) => { f['g' + i].value = x[0].texture; }); f.t.value = m.texture; f.uExp.value = exp; f.uK.value = k; f.uVi.value = vi; f.uZoom.value = zoom; f.uB.value.set(.5 / m.width, .5 / m.height); this.pasa(this.finV, this.lis); e.uK.value = k; e.uB.value = f.uB.value; this.pasa(this.estira, null); }
   suave(n) { if (this.toma.samples !== n) { this.toma.dispose(); this.toma.samples = n; } }
   /** compila todo antes de usarlo, sin congelar la página */
   async prepara() { for (const m of this.todos) { this.q.material = m; await this.r.compileAsync?.(this.e, this.cam).catch(() => { }); } }
@@ -67,10 +80,10 @@ export class Post {
   acumula(k, en, w, h, de = this.toma) { const u = this.suma.uniforms, c = this.r.autoClear; u.t.value = de.texture; u.k.value = k; u.uK.value.set(w / de.width, h / de.height); this.r.autoClear = false; this.pasa(this.suma, en); this.r.autoClear = c; }
   desenfoca(m) { m.forEach(([p, q], i) => { const f = i ? m[i - 1][0] : p, b = this.borra.uniforms; b.t.value = f.texture; b.d.value.set(1 / q.width, 0); this.pasa(this.borra, q); b.t.value = q.texture; b.d.value.set(0, 1 / q.height); this.pasa(this.borra, p); }); }
   /** revela la foto del sector y la deja guardada */
-  revela(exp) { const b = this.brillo.uniforms, f = this.fin.uniforms; b.uU.value = .85 / exp; b.t.value = this.acu.texture; b.px.value.set(1 / this.w, 1 / this.h); this.pasa(this.brillo, this.m[0][0]); this.desenfoca(this.m); this.m.forEach((x, i) => { f['g' + i].value = x[0].texture; }); f.t.value = this.acu.texture; f.uExp.value = exp; f.uHalo.value = 1; this.pasa(this.fin, this.vis); }
+  revela(exp, vi = .42) { const b = this.brillo.uniforms, f = this.fin.uniforms; b.uU.value = 1.5 / exp; b.t.value = this.acu.texture; b.px.value.set(1 / this.w, 1 / this.h); this.pasa(this.brillo, this.m[0][0]); this.desenfoca(this.m); this.m.forEach((x, i) => { f['g' + i].value = x[0].texture; }); f.t.value = this.acu.texture; f.uExp.value = exp; f.uHalo.value = 1; f.uVi.value = vi; this.pasa(this.fin, this.vis); }
   copiaId() { this.pasa(this.pasaId, this.idc); return this.idc; }
   /** revela una miniatura en una esquina del lienzo; quien llama la copia y después repite la imagen grande */
-  esquina(de, exp, w, h) { const f = this.fin.uniforms, r = this.r; f.t.value = de.texture; f.uExp.value = exp; f.uHalo.value = 0; r.setRenderTarget(null); r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); this.q.material = this.fin; r.render(this.e, this.cam); r.setScissorTest(false); const l = r.domElement; r.setViewport(0, 0, l.width, l.height); }
+  esquina(de, exp, w, h) { const f = this.fin.uniforms, r = this.r; f.t.value = de.texture; f.uExp.value = exp; f.uHalo.value = 0; f.uVi.value = .42; r.setRenderTarget(null); r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); this.q.material = this.fin; r.render(this.e, this.cam); r.setScissorTest(false); const l = r.domElement; r.setViewport(0, 0, l.width, l.height); }
 
   // ---------- panorama ----------
   /** frente y lados: el frente lleva más detalle porque es lo que se ve al sentarse */
@@ -79,7 +92,7 @@ export class Post {
   apunta(d) { const e = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(d.q); this.base.makeBasis(e(1, 0, 0), e(0, 0, -1), e(0, 1, 0)); this.inv.copy(this.base).invert(); }
   haciaCara(i, p) { const [f, a] = CARAS[i], k = this.cp, w = v => new T.Vector3(...v).transformDirection(this.base); k.position.copy(p); k.up.copy(w(a)); k.lookAt(w(f).add(k.position)); return k; }
   /** el resplandor de una de las seis caras; se calcula con un borde de sobra para que no se note la unión */
-  resplandor(i, exp) { const m = this.brilloP[i]; m.uniforms.uU.value = .85 / exp; this.pasa(m, this.mb[0][0]); this.desenfoca(this.mb); this.mb.forEach((x, k) => { this.junta.uniforms['g' + k].value = x[0].texture; }); this.pasa(this.junta, this.res[i]); }
+  resplandor(i, exp) { const m = this.brilloP[i]; m.uniforms.uU.value = 1.5 / exp; this.pasa(m, this.mb[0][0]); this.desenfoca(this.mb); this.mb.forEach((x, k) => { this.junta.uniforms['g' + k].value = x[0].texture; }); this.pasa(this.junta, this.res[i]); }
   une() { this.uneP.forEach((m, i) => this.pasa(m, this.cubo, i)); }
   mira(c, exp) { const u = this.mirada.uniforms, t = Math.tan(c.fov * Math.PI / 360); u.uTan.value.set(t * c.aspect, t); u.uExp.value = exp; u.R.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(c.quaternion).premultiply(this.inv)); this.pasa(this.mirada, null); }
 }

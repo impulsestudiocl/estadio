@@ -19,6 +19,6 @@ export function enPantalla(s) { const [x, y] = centro(s), q = new DOMPoint(x, y)
 
 // ---------- miniaturas: la vista desde el medio de cada sector, en una lámina por gradería ----------
 const laminas = {}, ANCHO = 320, ALTURA = 192, COLS = 8;
-const lamina = n => laminas[n] ??= fetch(`img/vistas${n}.webp`).then(r => { if (!r.ok) throw Error('lámina'); return r.blob(); }).then(createImageBitmap).catch(() => { delete laminas[n]; return null; });
+const lamina = n => laminas[n] ??= fetch(`img/vistas${n}.avif`).then(r => { if (!r.ok) throw Error('lámina'); return r.blob(); }).then(createImageBitmap).catch(() => { delete laminas[n]; return null; });
 export const traeMiniaturas = async () => { for (const g of G) await lamina(g.n); };
 export async function miniatura(s, cv, vale = () => true) { const l = await lamina(s.g.n); if (!l || !vale()) return false; cv.getContext('2d').drawImage(l, s.i % COLS * ANCHO, (s.i / COLS | 0) * ALTURA, ANCHO, ALTURA, 0, 0, cv.width, cv.height); return true; }

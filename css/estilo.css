@@ -1,15 +1,13 @@
 @font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark;--noche:#000;--azul:#15236b;--grana:#9c1238;--oro:#ffcb3d;--cel:#5fdcff;--luz:#fff;--suave:#c9d2f2;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+:root{color-scheme:dark;--noche:#03040c;--azul:#15236b;--grana:#9c1238;--oro:#ffcb3d;--cel:#5fdcff;--luz:#fff;--suave:#c9d2f2;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:var(--luz);font:500 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
-/* escenario: el estadio flota en negro. Portada, mapa y vuelo comparten la misma caja, así calzan punto por punto */
-#flota,#lienzo,#final{position:fixed;inset:0;width:100%;height:100%}.fuera,.fuera *{visibility:hidden!important;pointer-events:none}
-#lienzo{display:block;touch-action:none;outline:none}#final{object-fit:contain;pointer-events:none}
-#estadio{position:absolute;aspect-ratio:4/3;contain:layout}#estadio>*{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;visibility:hidden}
-#estadio[data-v=inicio] #e-foto,#estadio[data-v=vuelo] #e-vuelo,#estadio[data-v=sector]>:is(#e-mapa,svg){opacity:1;visibility:visible}#estadio[data-v=vuelo] #e-mapa{visibility:visible}
-body:is([data-vista=inicio],[data-vista=carga]) #flota{animation:flota 5.5s ease-in-out infinite alternate}@keyframes flota{from{transform:translateY(5px)}to{transform:translateY(-7px)}}
-/* luz del estadio que cae al vacío: es lo que hace que se note que flota */
-#estadio::after{content:"";position:absolute;inset:73% 13% -9% 5%;background:radial-gradient(closest-side,#a31b5c70,#4a2c9a3d 48%,#0000);opacity:0;transition:opacity .4s;pointer-events:none}#estadio[data-v=inicio]::after{opacity:1}
+/* escenario: portada, mapa y vuelo comparten la misma caja, así calzan punto por punto. Cada foto sobresale de la caja con el barrio de alrededor */
+#flota,#lienzo,#copia,#final{position:fixed;inset:0;width:100%;height:100%}.fuera,.fuera *{visibility:hidden!important;pointer-events:none}
+#lienzo{display:block;touch-action:none;outline:none}/* escondido pero con su capa ya creada: así el primer vuelo parte sin tirón */#lienzo{will-change:opacity}#lienzo.fuera{visibility:visible!important;opacity:0}#estadio{will-change:transform}#copia{pointer-events:none}#copia[hidden]{display:none}#final{object-fit:cover;pointer-events:none}
+#estadio{position:absolute;aspect-ratio:4/3;contain:layout}#estadio :is(img,svg){position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none;will-change:opacity}
+#estadio img{max-width:none;object-fit:fill}#e-foto{inset:-32.667% auto auto -95%!important;width:240%!important;height:196%!important}#e-mapa{inset:-63.333% auto auto -90%!important;width:280%!important;height:260%!important}@media(max-aspect-ratio:1/1){#e-foto{inset:-70% auto auto -5%!important;width:110%!important;height:306.667%!important}}
+#estadio[data-v=inicio] #e-foto,#estadio[data-v=sector]>:is(#e-mapa,svg){opacity:1}#estadio[data-v=sector] svg{pointer-events:auto}
 #sectores{overflow:visible}#sectores path{fill:#0000;stroke:#0000;stroke-width:3;transition:fill .16s}body:not(.volando)[data-vista=sector] #sectores path{cursor:pointer}#sectores .no{fill:#000000b8}
 #sectores #marcado{fill:#bfe9ff57;stroke:#f2fbff;stroke-width:7;stroke-linejoin:round;pointer-events:none;opacity:0;transition:none}#sectores #marcado.ve{opacity:1}
 /* transición: el aro de focos visto desde el centro de la cancha */
@@ -18,11 +16,11 @@ body:is([data-vista=inicio],[data-vista=carga]) #flota{animation:flota 5.5s ease
 #focos img{position:absolute;inset:0;width:100%;height:100%}#aro-luz{opacity:0;transition:opacity .2s}#aro.listo #aro-luz{opacity:1}
 #focos i{position:absolute;width:2.3%;height:1.1%;margin:-.55% -1.15%;border-radius:22%;background:#fff;box-shadow:0 0 1.1vmin .5vmin #e2ebffb0,0 0 5vmin 1.4vmin #a9c0ff47;opacity:0;transition:opacity .12s}#focos i.on{opacity:1}#aro.listo i{opacity:0;transition:opacity .3s .15s}
 #aro p{position:relative;margin:0;padding:0 24px;max-width:min(62vh,74vw);text-align:center;transition:opacity .25s,transform .5s}#aro.sale p{opacity:0;transform:scale(1.25)}#aro b{display:block;font-size:clamp(38px,8.4vmin,92px);line-height:1;font-weight:740;font-stretch:114%;letter-spacing:-.015em}#aro span{display:block;margin-top:.7em;font-size:clamp(16px,2.4vmin,22px);line-height:1.3;color:var(--suave);text-wrap:balance}
-@media(max-aspect-ratio:4/5){#final{top:146px;height:min(80vw,calc(100% - 540px));object-fit:contain}}
 @media(max-aspect-ratio:1/1){#focos{width:max(149vw,0px);max-width:none;rotate:90deg}}
 [hidden]{display:none!important}.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #velo{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#000000b8,#00000000 24%,#00000000 68%,#000000c4);transition:opacity .7s}
-body:is([data-vista=inicio],[data-vista=carga],[data-vista=sector],[data-vista=fin]) #velo{display:none}
+body:is([data-vista=inicio],[data-vista=carga]) #velo{background:linear-gradient(#03040cd9,#03040c80 19%,#03040c00 36%,#03040c00 50%,#03040cb8 74%,#03040cf2)}body[data-vista=sector] #velo{background:linear-gradient(#03040cd9,#03040c70 15%,#03040c00 26%,#03040c00 58%,#03040cd0 80%,#03040cf2)}body[data-vista=fin] #velo{background:linear-gradient(#03040cb0,#03040c00 30%,#03040c00 60%,#03040cc0)}
+@media(min-aspect-ratio:145/100){body:is([data-vista=inicio],[data-vista=carga]) #velo{background:radial-gradient(52vw 74vh at 0 28%,#03040cc4,#03040c73 52%,#03040c00),linear-gradient(#03040c99,#03040c00 16%,#03040c00 54%,#03040cc4 72%,#03040cf5)}body[data-vista=sector] #velo{background:linear-gradient(90deg,#03040cf0,#03040cd1 26%,#03040c00 48%),linear-gradient(#03040c99,#03040c00 14%)}body[data-vista=fin] #velo{background:linear-gradient(90deg,#03040cd9,#03040c80 34%,#03040c00 56%),linear-gradient(#03040c99,#03040c00 16%)}}
 body[data-vista=vista] #velo,body[data-vista=vip] #velo,body[data-vista=asiento] #velo{background:linear-gradient(#000000d0,#00000094 9%,#00000000 20%,#00000000 82%,#00000090)}
 button,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--cel);outline-offset:3px}
@@ -127,7 +125,7 @@ body[data-vista=ticket] #velo{background:linear-gradient(#000000e6,#00000099 26%
   .ficha{width:100%;gap:12px;padding:10px;flex-wrap:wrap}.ficha .oro{flex:1 0 auto}#ficha canvas{width:132px}#ficha .f-t{flex:1 0 calc(100% - 144px)}#p-sector:has(.ficha:not([hidden]))>:not(.ficha){display:none}
   #previa{position:static;width:100%;flex-direction:row}#previa canvas{width:132px}#previa .f-t{flex:1 0 calc(100% - 144px);align-self:center}#p-asiento .fila{width:100%;flex-wrap:nowrap;gap:8px}#p-asiento .fila>.vidrio:not(.cuad){flex:1;padding:0 8px}#p-asiento .cuantas>span{display:none}#p-asiento .cuantas{padding:0 4px}
   #elegido>i{display:none}
-  #p-vista .fila,#p-vip .fila,#p-ticket .fila{width:100%}#p-vista .oro,#p-vip .oro,#p-ticket .oro{order:-1;flex:1 0 100%}#p-vista .vidrio,#p-vip .vidrio,#p-ticket .vidrio{flex:1}
+  #p-vista .fila,#p-vip .fila,#p-ticket .fila{width:100%}#p-vista .oro,#p-vip .oro,#p-ticket .oro{order:-1;flex:1 0 100%}#p-vista .vidrio,#p-vip .vidrio,#p-ticket .vidrio{flex:1}#p-vista .b-gol,#p-vip .b-gol{flex:1 0 100%}#p-vista #b-otro,#p-vista #b-vip{order:1}
   #p-inicio,#p-sector,#p-ticket,#p-fin{bottom:calc(72px + var(--b))}
   #ticket{grid-template-columns:minmax(0,1fr);width:min(400px,calc(100vw - 40px));top:calc(50% - 38px)}body[data-vista=fin] #ticket{top:auto;bottom:calc(142px + var(--b));transform:translate(-50%,0)}body[data-vista=fin] .talon>:not(:last-child){display:none}body[data-vista=fin] .talon>:last-child{border:0;margin:0;padding:0}.cuerpo{border-right:0;border-bottom:2px dashed #ffffff4d;padding:16px 18px;-webkit-mask:radial-gradient(circle 10px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 10px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat}
   .talon{padding:14px 18px;-webkit-mask:radial-gradient(circle 10px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 10px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat}.talon canvas{aspect-ratio:2/1}#ticket h2{margin:12px 0 10px;font-size:34px}.total{margin-top:12px;padding-top:9px}#ticket dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 8px}#ticket dd{font-size:15.5px;white-space:nowrap}

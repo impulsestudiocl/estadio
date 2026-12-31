@@ -1,0 +1,17 @@
+// La malla de los cuerpos: la comparten los jugadores y el público.
+import * as T from './three.module.min.js';
+import { NH, H, datos, por, inv, gira, cruz, pun } from './cuerpo.js';
+/** textura de las posturas: tres texeles por hueso y uno con cuánto gira cada brazo sobre su propio eje */
+export const ANCHO = NH * 3 + 1;
+/** malla del archivo binario, lista para repetirse por jugador */
+export function malla(n, ids) {
+  const D = datos(), A = k => D.A(`${n}.${k}`), J = D.J, g = new T.InstancedBufferGeometry(), at = (k, a, s, nor) => g.setAttribute(k, new T.BufferAttribute(a, s, nor)); at('position', A('p'), 3, true); at('n', A('n'), 4, true); at('q', A('u'), 2, true); at('r', A('r'), 1); at('b', A('b'), 4); at('p', A('w'), 4, true); g.setIndex(new T.BufferAttribute(A('i'), 1)); g.instanceCount = ids.length;
+  g.setAttribute('id', new T.InstancedBufferAttribute(new Float32Array(ids.flatMap(i => i)), ids[0].length)); return g; }
+// el giro del brazo sobre su eje se reparte del hombro (nada) al codo (todo): si no, la manga se estrangula. Hombro y codo son los del cuerpo en reposo
+export const HUESO = `uniform sampler2D tH; uniform vec3 uLo, uEx; attribute vec4 b, p; mat4 hueso(float j){ vec4 k = p / dot(p, vec4(1.)); mat4 M = mat4(0.); int y = int(j + .5); for (int e = 0; e < 4; e++) { if (k[e] < .002) continue; int h = int(b[e] + .5), x = h * 3; vec4 r0 = texelFetch(tH, ivec2(x, y), 0), r1 = texelFetch(tH, ivec2(x + 1, y), 0), r2 = texelFetch(tH, ivec2(x + 2, y), 0); mat4 m = mat4(r0.x, r1.x, r2.x, 0., r0.y, r1.y, r2.y, 0., r0.z, r1.z, r2.z, 0., r0.w, r1.w, r2.w, 1.);
+  if (h == 7 || h == 15) { float s = h == 7 ? 1. : -1.; vec2 g = texelFetch(tH, ivec2(${NH * 3}, y), 0).xy; vec3 o = vec3(s * .21, .025, 1.428), d = vec3(s * .206, -.006, -.198), l = uLo + position * uEx; float a = (h == 7 ? g.x : g.y) * (clamp(dot(l - o, d) / dot(d, d), 0., 1.) - 1.), c = cos(a), z = sin(a); d = normalize(d); mat3 R = mat3(c) + (1. - c) * outerProduct(d, d) + z * mat3(0., d.z, -d.y, -d.z, 0., d.x, d.y, -d.x, 0.); mat4 G = mat4(R); G[3] = vec4(o - R * o, 1.); m = m * G; }
+  M += k[e] * m; } return M; }`;
+/** escribe en M, desde k, las matrices de los huesos de una postura parada en x, y con estatura a. G: giros, P: lugares */
+export function huesos(M, k, G, P, x, y, a) { const D = datos(); for (let h = 0; h < NH; h++) { const q = por(G[h], D.irot[h]), X = q[0], Y = q[1], Z = q[2], W = q[3], r = D.pos[h], p = P[h]; const m00 = 1 - 2 * (Y * Y + Z * Z), m01 = 2 * (X * Y - Z * W), m02 = 2 * (X * Z + Y * W), m10 = 2 * (X * Y + Z * W), m11 = 1 - 2 * (X * X + Z * Z), m12 = 2 * (Y * Z - X * W), m20 = 2 * (X * Z - Y * W), m21 = 2 * (Y * Z + X * W), m22 = 1 - 2 * (X * X + Y * Y);
+        M[k++] = m00 * a; M[k++] = m01 * a; M[k++] = m02 * a; M[k++] = x + a * (p[0] - m00 * r[0] - m01 * r[1] - m02 * r[2]); M[k++] = m10 * a; M[k++] = m11 * a; M[k++] = m12 * a; M[k++] = y + a * (p[1] - m10 * r[0] - m11 * r[1] - m12 * r[2]); M[k++] = m20 * a; M[k++] = m21 * a; M[k++] = m22 * a; M[k++] = a * (p[2] - m20 * r[0] - m21 * r[1] - m22 * r[2]); }
+  for (const n of ['LUpperArm', 'RUpperArm']) { const h = H[n], w = D[n].u, g = por(G[D.padre[h]], D.loc[h]), v0 = gira(g, w), v1 = gira(G[h], w), c = cruz(v0, v1), s = Math.max(1e-3, 1 + pun(v0, v1)), l = Math.hypot(...c, s), q = por(inv(por([c[0] / l, c[1] / l, c[2] / l, s / l], g)), G[h]), t = 2 * Math.atan2(pun(q, w), q[3]); M[k++] = t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t; } return k + 2; }
